@@ -42,7 +42,7 @@ What does `terraform fmt` change? What does it **not** do?
 
 Paste your `terraform.tfvars` **without** inventing a second secrets file (region, key_name, my_ip only).  
 
-What happened when `my_ip` had no `/32`? (If you skipped the demo, write what `validation` is for.)
+What happened when `my_ip` had no `/32` on `terraform validate` vs `terraform plan`? (If you skipped the demo, write why `validate` can still say Success.)
 
 `terraform init` — which plugin was downloaded? What is `.terraform.lock.hcl`?
 

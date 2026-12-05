@@ -19,7 +19,7 @@ A folder you call with `module "network" { source = "../modules/network" }`. Reu
 State maps `aws_instance.app` → `i-0abc`. We put it on S3 so two laptops share it. DynamoDB (LockID) stops two applies at once. `backend.tf` cannot use variables because Terraform reads it at `init` first. Do not git add tfstate.
 
 **validation?**  
-`my_ip` must be `x.x.x.x/32`. Without `/32`, `terraform validate` fails.
+`my_ip` must be `x.x.x.x/32`. `terraform validate` does not read tfvars (and has no `-var-file` on this CLI), so it can still say Success. `terraform plan` is what fails without `/32`.
 
 **default_tags?**  
 Stamped on every taggable object from the provider block. Resource `tags` can add more (`Name`, `ManagedBy`).

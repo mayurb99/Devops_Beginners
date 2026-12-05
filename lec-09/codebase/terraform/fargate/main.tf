@@ -49,7 +49,7 @@ resource "aws_cloudwatch_log_group" "notes" {
 
 resource "aws_security_group" "fargate" {
   name        = "${var.name_prefix}-fargate-8080"
-  description = "Lecture 9 Fargate notes-api — PLAN ONLY in class"
+  description = "Lecture 9 Fargate notes-api - PLAN ONLY in class"
   vpc_id      = data.aws_vpc.default.id
 
   ingress {

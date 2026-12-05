@@ -20,7 +20,7 @@ locals {
       from_port = var.app_port
       to_port   = var.app_port
       cidr      = "0.0.0.0/0"
-      desc      = "named TCP door (for_each demo — no app today)"
+      desc      = "named TCP door (for_each demo - no app today)"
     }
   }
 }

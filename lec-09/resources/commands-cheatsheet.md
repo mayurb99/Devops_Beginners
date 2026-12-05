@@ -24,7 +24,8 @@ cp terraform.tfvars.example terraform.tfvars
 
 # 4–5  local apply
 terraform init                 # provider + lock file + module
-terraform validate             # my_ip must be /32
+terraform validate             # files parse — does NOT read tfvars (no -var-file on this CLI)
+terraform plan                 # loads tfvars; my_ip must be /32
 terraform plan -out=tfplan     # look for data, module.network, ["ssh"] ["app"]
 terraform apply tfplan
 

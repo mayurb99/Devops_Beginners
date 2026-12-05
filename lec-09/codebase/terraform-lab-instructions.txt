@@ -252,12 +252,16 @@ What init did (say it):
   - no AWS objects created yet
 
   terraform validate
+  # Success here only means the files parse. validate does not read
 
-If my_ip has no /32, validate fails. Demo if you have 30 seconds:
-  nano terraform.tfvars   # remove /32, save
-  terraform validate      # error_message from variables.tf
-  nano terraform.tfvars   # put /32 back
-  terraform validate      # success
+If my_ip has no /32 (example: "203.0.113.20"), validate still prints Success.
+That is not a pass. The check runs on plan (plan loads terraform.tfvars):
+
+  terraform plan
+  # without /32 → error_message from variables.tf
+  # with    /32 → the create plan
+
+Put /32 on in terraform.tfvars before you continue.
 
   terraform plan -out=tfplan
 
@@ -277,7 +281,7 @@ module.network is the child folder. main.tf calls it. You did not copy vpc.tf.
 + means create. Plan did not bill you yet.
 
   [ ] init downloaded the provider
-  [ ] validate passed with /32
+  [ ] validate parsed; plan passed with my_ip /32
   [ ] plan shows module.network and ["ssh"] ["app"]
 
 
