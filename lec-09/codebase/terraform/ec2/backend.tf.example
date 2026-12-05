@@ -1,0 +1,14 @@
+# Lab step 12: cp backend.tf.example backend.tf
+# Paste bucket and table from: cd ../bootstrap && terraform output backend_tf_hint
+# This block cannot use var.region or terraform.tfvars — Terraform reads it before variables.
+# Then: terraform init -migrate-state
+
+terraform {
+  backend "s3" {
+    bucket         = "lec09-tfstate-ACCOUNT-REGION"
+    key            = "lec09/ec2/terraform.tfstate"
+    region         = "ap-south-1"
+    dynamodb_table = "lec09-tflock"
+    encrypt        = true
+  }
+}

@@ -1,0 +1,566 @@
+Lecture 9 — Terraform only
+Same VPC / EC2 / Fargate / EKS you clicked in lectures 4–8. Today they are files.
+We do NOT docker run. We do NOT open notes-api. Proof is: apply, output, console Running.
+
+Read the deck first. Each idea has a picture, theory, and an example from THESE files.
+Then this file, top to bottom. Do not skip ahead.
+
+Windows: no Docker Desktop. CloudShell = terraform, always as root (`sudo su`).
+Git Bash = SSH only if you want to prove the box.
+Picture of the three lanes: lec-09/resources/lecture-9-architecture.png
+
+Clock: 75 minutes. Destroy is part of class.
+
+  0–25   deck (one idea = picture + theory + the line from our files)
+ 25–45   steps 1–5  files tour → tfvars → init/plan/apply  (showcase every building block)
+ 45–62   steps 6–11 extra Terraform on THAT stack (one idea at a time)
+ 62–70   steps 12–13 remote state, then Fargate/EKS plan
+ 70–75   step 14 destroy
+
+
+--------------------------------------------------
+Money
+--------------------------------------------------
+
+One t3.micro + a tiny VPC. Cheap. Destroy it.
+S3 + DynamoDB in step 12: cents. Destroy last.
+Do not apply fargate/ or eks/. EKS ≈ 0.10 USD/hour even with zero Pods.
+
+
+--------------------------------------------------
+Where commands run
+--------------------------------------------------
+
+  Browser     Region, key pair, look at the instance, change a tag
+  CloudShell  every terraform command — as root. See the box under STEP 2.
+  Git Bash    optional ssh  (.pem stays on the laptop)
+  We do not   docker build / docker run / open :8080
+
+Normal CloudShell (`cloudshell-user`) has ~1 GB in /home. terraform init
+will fill it. We `sudo su` and work under /root, which has more room.
+Do not `exit` back to the normal user until class is over.
+
+
+--------------------------------------------------
+What you will SHOW while we apply (tick as you say it)
+--------------------------------------------------
+
+  [ ] provider + required_version + lock file     (step 4 init)
+  [ ] variable + tfvars + validation              (step 3)
+  [ ] locals                                      (step 2 files, step 6 console)
+  [ ] data source (AMI, AZs)                      (step 4 plan)
+  [ ] resource (instance, VPC, IAM, SG)           (step 4 plan, step 5 apply)
+  [ ] interpolation  ${ }  and  module.x.y        (step 2, step 4)
+  [ ] output                                      (step 5, step 6)
+  [ ] module "network"                            (step 2, step 4)
+  [ ] for_each ["ssh"] ["app"]                    (step 4 plan)
+  [ ] default_tags                                (console after apply)
+  [ ] fmt / validate / plan / apply / destroy     (steps 2, 4, 5, 14)
+  [ ] state list / show                           (step 6)
+  [ ] drift + ignore_changes                      (step 7)
+  [ ] import + state rm                           (step 8)
+  [ ] plan -replace                               (step 9)
+  [ ] prevent_destroy + create_before_destroy     (step 10; SG already has it)
+  [ ] workspaces                                  (step 11, no apply)
+  [ ] remote backend + lock                       (step 12)
+  [ ] Fargate recipe / EKS for_each subnets       (step 13, plan only)
+
+
+==================================================
+STEP 1 — Region, key, IP
+==================================================
+
+Console: same Region as lectures 4–8.
+  REGION  = _______________________________
+  ACCOUNT = _______________________________
+
+The EC2 file only has:
+
+  key_name = var.key_name
+
+That is a NAME of a key pair that already exists in this Region.
+Terraform does not create the .pem, and CloudShell never needs the .pem.
+Apply only needs the console name in terraform.tfvars (key_name = "lec09-terraform").
+We do not SSH in class today, so you do not Git Bash-move the file.
+
+Reuse: if lec05-docker / lec06-docker still exists in THIS Region, write that
+name below and skip Create.
+
+New key (if you have none, or you want a fresh one for today):
+
+  1. Console → EC2 → Network & Security → Key Pairs
+  2. Create key pair
+       Name: lec09-terraform
+       Key pair type: RSA
+       Private key file format: .pem
+  3. Create key pair. The browser downloads lec09-terraform.pem — leave it.
+     (Optional later, only if you want to SSH: Git Bash
+        mv ~/Downloads/lec09-terraform.pem ~/lec09-terraform.pem
+        chmod 400 ~/lec09-terraform.pem
+      chmod 400 = “only I may read this file.” ssh refuses a world-readable key.
+      That is not a Terraform step.)
+
+KEY NAME (the console name, no .pem) = _______________________________
+In terraform.tfvars you will write exactly that name, for example:
+
+  key_name = "lec09-terraform"
+
+Your IP: https://checkip.amazonaws.com
+  MY_IP = _______________________________/32
+  Must end with /32. That is the validation block in variables.tf.
+
+  [ ] Region, key, IP written
+
+
+==================================================
+STEP 2 — CloudShell as root, files tour, fmt
+==================================================
+
+Stay root for every terraform command today (steps 2–14).
+The normal user prompt has too little disk for the AWS provider.
+
+  1. Console → CloudShell icon (same Region as step 1).
+
+  2. Become root. Prompt must change from cloudshell-user@ to root@:
+
+       sudo su
+       whoami
+       # must print:  root
+       pwd
+       # must print:  /root
+
+     If you ever see cloudshell-user@ again, you typed `exit`. Run sudo su
+     and come back to /root/.../terraform/ec2 before the next command.
+
+  3. Put Terraform on the root PATH (not in /home — that is the small disk):
+
+       terraform version
+       # if it already prints v1.5 or newer, skip the next four lines
+
+       curl -sLo /tmp/terraform.zip \
+         https://releases.hashicorp.com/terraform/1.9.8/terraform_1.9.8_linux_amd64.zip
+       unzip -o /tmp/terraform.zip -d /usr/local/bin
+       chmod +x /usr/local/bin/terraform
+       terraform version
+       # Terraform v1.9.8
+
+  4. Clone into /root (more space). Do not clone into /home/cloudshell-user.
+
+       cd /root
+       git clone https://github.com/mayurb99/Devops_Beginners.git
+       cd /root/Devops_Beginners/lec-09/codebase/terraform/ec2
+       pwd
+       # must end with:  .../terraform/ec2
+       ls
+       # versions.tf  main.tf  ec2.tf  iam.tf  variables.tf  outputs.tf
+       df -h /root /home
+       # /root should have more free space than /home
+
+If git says the folder already exists:  cd /root/Devops_Beginners && git pull
+then  cd lec-09/codebase/terraform/ec2
+
+If `terraform init` later says "no space left": you are not in /root.
+Run  whoami  and  pwd  again. Work only under /root.
+
+Open each file with me (nano or cat). Say the word out loud:
+
+  versions.tf
+    terraform { required_version, required_providers }
+    provider "aws" { region, default_tags }
+    This is NOT a resource. It is the plugin + the version range (~> 5.0).
+
+  variables.tf
+    variable "region" / "key_name" / "my_ip"
+    type, default, description, validation (my_ip must end /32)
+
+  main.tf
+    locals { name, common_tags }     — computed, not typed by you
+    module "network" { source = "../modules/network"  ... }
+
+  ec2.tf
+    data "aws_ami" "al2023"          — LOOK UP, we did not create the AMI
+    resource "aws_instance" "app"    — CREATE
+    ami = data.aws_ami.al2023.id     — interpolation
+    subnet_id = module.network.public_subnet_id
+    tags = merge(local.common_tags, { Name = "${local.name}-app" })
+
+  iam.tf
+    resource role + policy attachment + instance profile
+    (lecture 6 pattern; we do not docker pull today)
+
+  outputs.tf
+    public_ip, instance_id, vpc_id, name_from_local
+
+  ../modules/network/main.tf
+    locals.ingress map
+    for_each = local.ingress         — names ["ssh"] ["app"], not [0] [1]
+    lifecycle { create_before_destroy = true }  on the SG
+
+  terraform fmt
+  terraform fmt -check
+
+fmt only rewrites spacing. It does not talk to AWS.
+
+  [ ] I can point at provider, resource, data, variable, locals, output, module
+  [ ] fmt ran
+
+
+==================================================
+STEP 3 — One tfvars file  (variables in real life)
+==================================================
+
+  cp terraform.tfvars.example terraform.tfvars
+  nano terraform.tfvars
+
+    region   = "ap-south-1"
+    key_name = "lec09-terraform"
+    my_ip    = "YOUR.IP.HERE/32"
+
+Save.
+
+How a variable can be set (we use the first one today):
+
+  1. terraform.tfvars            — auto-loaded in this folder
+  2. terraform.tfvars.example    — template only, Terraform ignores *.example
+  3. -var 'region=ap-south-1'    — one-off on the command line
+  4. TF_VAR_region=ap-south-1    — environment variable
+  5. default in variables.tf     — used if you type nothing (instance_type)
+
+We do NOT put the S3 bucket name in tfvars. Backend is a different file (step 12).
+
+  [ ] tfvars has real region, key name, /32
+
+
+==================================================
+STEP 4 — init, validate, plan
+==================================================
+
+Still root, still under /root (the small-disk home is /home/cloudshell-user):
+
+  whoami    # root
+  pwd       # /root/Devops_Beginners/lec-09/codebase/terraform/ec2
+
+State is a file in this folder (local). S3 comes in step 12.
+
+  terraform init
+  # provider lands under this folder's .terraform/  — that is why we needed /root
+
+What init did (say it):
+  - downloaded the aws provider (hashicorp/aws ~> 5.0)
+  - wrote .terraform.lock.hcl (exact version + checksum)
+  - saw module "network" and copied that folder into .terraform/modules
+  - no AWS objects created yet
+
+  terraform validate
+
+If my_ip has no /32, validate fails. Demo if you have 30 seconds:
+  nano terraform.tfvars   # remove /32, save
+  terraform validate      # error_message from variables.tf
+  nano terraform.tfvars   # put /32 back
+  terraform validate      # success
+
+  terraform plan -out=tfplan
+
+Read the plan WITH ME. Point at:
+
+  data.aws_ami.al2023
+  data.aws_availability_zones.available          (inside the module)
+  module.network.aws_vpc.this
+  module.network.aws_vpc_security_group_ingress_rule.this["ssh"]
+  module.network.aws_vpc_security_group_ingress_rule.this["app"]
+  aws_instance.app
+  aws_iam_role.ec2
+  aws_iam_instance_profile.ec2
+
+["ssh"] and ["app"] are for_each (names). Not [0] and [1].
+module.network is the child folder. main.tf calls it. You did not copy vpc.tf.
++ means create. Plan did not bill you yet.
+
+  [ ] init downloaded the provider
+  [ ] validate passed with /32
+  [ ] plan shows module.network and ["ssh"] ["app"]
+
+
+==================================================
+STEP 5 — apply  (resources actually appear)
+==================================================
+
+  terraform apply tfplan
+
+  public_ip        = _______________________________
+  instance_id      = _______________________________
+  vpc_id           = _______________________________
+  name_from_local  = _______________________________   (should be lec09)
+
+Console (showcase default_tags + resource):
+  EC2 → Instances → lec09-app  Running, 2/2, Public IPv4 is not empty.
+  Tags: Name, Lecture=09, Stack=ec2, ManagedBy=terraform.
+
+We stop here for the “is it live?” check. No docker. No Chrome to :8080.
+Optional (not required): Git Bash ssh using ssh_hint. You should get a shell.
+
+  [ ] Apply complete
+  [ ] Console shows Running and the tags
+
+
+==================================================
+STEP 6 — output, console, state  (memory of IDs)
+==================================================
+
+  terraform output
+  terraform output -raw public_ip
+  terraform output -raw name_from_local
+
+  terraform console
+    local.name
+    var.region
+    aws_instance.app.instance_type
+    module.network.vpc_id
+  # Ctrl+D to leave
+
+console evaluates expressions against the CURRENT state. It does not change AWS.
+
+  terraform state list
+  terraform state show aws_instance.app | head -30
+  terraform show -json | head -c 200   # optional: whole state as JSON
+
+You should see module.network... and ...ingress_rule.this["ssh"]
+State is the memory of IDs (i-0abc). It is how plan knows not to create a second VPC.
+Right now that memory is terraform.tfstate in this CloudShell folder (local backend).
+
+  [ ] I printed an output and a local
+  [ ] state list shows the module and ["ssh"]
+
+
+==================================================
+STEP 7 — Drift, then ignore_changes
+==================================================
+
+Console: lec09-app → Tags → Name = lec09-app-CHANGED → Save.
+
+  terraform plan
+  # wants Name back to lec09-app. The file wants to win. That is drift.
+
+  nano ec2.tf
+  # inside aws_instance.app, add:
+
+    lifecycle {
+      ignore_changes = [tags]
+    }
+
+  terraform apply
+  # yes
+
+Change the Name tag in the console again.
+
+  terraform plan
+  # empty for tags. Terraform will not fight those fields.
+
+  nano ec2.tf
+  # delete the lifecycle block (or comment ignore_changes)
+  terraform apply
+
+  [ ] I saw drift, then ignore_changes, then I turned it off
+
+
+==================================================
+STEP 8 — import  (AWS has it, state forgot)
+==================================================
+
+AWS already has the instance. You will make state forget it, then attach it again.
+
+  terraform state rm aws_instance.app
+  # EC2 is still Running. Only state forgot.
+
+  terraform plan
+  # + aws_instance.app  = would create a SECOND box. Do not apply.
+
+  terraform import aws_instance.app INSTANCE_ID
+  terraform plan
+  # no second instance.
+
+  [ ] import done, still one box
+
+
+==================================================
+STEP 9 — plan -replace  (old name: taint)
+==================================================
+
+  terraform plan -replace=aws_instance.app
+
+The files did not change. You are forcing Terraform to recreate THIS one object.
+Plan shows -/+ on aws_instance.app: destroy the current micro, then create a new one.
+The new box gets a new public IP. Do not apply.
+
+(Different flag, already in the files: the security group in modules/network
+has create_before_destroy = true. That is only if the SG itself must be replaced —
+new SG first, so the instance is never left with zero doors. The instance replace
+above still kills the old VM first.)
+
+  [ ] I saw -/+ on the instance. I did not apply it.
+
+
+==================================================
+STEP 10 — prevent_destroy
+==================================================
+
+  nano ec2.tf
+  # inside aws_instance.app, add:
+
+    lifecycle {
+      prevent_destroy = true
+    }
+
+  terraform apply
+  terraform destroy
+  # MUST error. That is the demo. A disk or EIP in production gets this flag.
+
+  nano ec2.tf
+  # delete that lifecycle block
+  terraform apply
+
+If you leave it on, step 14 cannot finish.
+
+  [ ] destroy failed, then I removed the flag
+
+
+==================================================
+STEP 11 — workspaces  (name only — do not apply)
+==================================================
+
+  terraform workspace list
+  terraform workspace new staging
+  terraform plan
+
+Plan will NOT fail. Staging has its own empty state. Terraform does not look at
+default’s state. It thinks nothing exists yet, so the plan is + VPC, + SG, + EC2.
+
+AWS is still one account. The files still say name = "lec09-ec2-ecr".
+If you applied staging, plan would try to create a second role with the same IAM
+name and AWS would reject it. That is why workspaces are a weak “dev vs prod”
+tool: they split state, they do not split names in AWS.
+
+Do not apply.
+
+  terraform workspace select default
+  terraform workspace delete staging
+
+A workspace is a second state for the same files. Easy to clone a bill.
+Teams here use two S3 keys or two folders (dev vs prod), not workspaces.
+
+  [ ] I looked at staging plan. I did not apply it.
+
+
+==================================================
+STEP 12 — Remote state  (S3 + lock)
+==================================================
+
+You already have terraform.tfstate in CloudShell (one laptop / one CloudShell).
+Two people cannot share that file. Teams put it on S3 and lock it with DynamoDB.
+
+Two different files — they are not the same job:
+
+  bootstrap/terraform.tfvars
+      Normal variables. Only tells bootstrap WHICH Region to create the bucket in.
+      Same idea as ec2/terraform.tfvars.
+
+  ec2/backend.tf
+      Special terraform { backend "s3" { ... } } block.
+      Terraform reads this at `init`, BEFORE it loads variables.
+      So you cannot write bucket = var.something or put the bucket name in tfvars.
+      You paste the real bucket name as plain text. That is an AWS rule of Terraform,
+      not extra homework.
+
+  whoami    # still root. if not: sudo su
+  pwd       # .../terraform/ec2  or  cd /root/Devops_Beginners/lec-09/codebase/terraform/ec2
+
+  cd ../bootstrap
+  cp terraform.tfvars.example terraform.tfvars
+  nano terraform.tfvars   # same region as the EC2
+  terraform init
+  terraform apply
+  terraform output backend_tf_hint
+
+  cd ../ec2
+  cp backend.tf.example backend.tf
+  nano backend.tf
+  # paste bucket, region, dynamodb_table from the hint. Keep the key line.
+
+  terraform init -migrate-state
+  # yes — copy the local tfstate file into that S3 bucket
+
+  terraform state list
+  # same objects. Memory now lives in the bucket, not only in CloudShell.
+
+If bootstrap fails (IAM): skip this step. Local state is enough. Write that on the assignment.
+
+  [ ] state is in S3  (or skipped)
+
+
+==================================================
+STEP 13 — Fargate plan, EKS plan  (no apply, no app)
+==================================================
+
+Same three-lane picture. We only READ the plan so you see the files exist.
+
+  cd ../fargate
+  cp terraform.tfvars.example terraform.tfvars
+  terraform init
+  terraform plan
+  # Point at: data.aws_vpc.default (data source)
+  #           aws_ecs_cluster
+  #           aws_ecs_task_definition   = the recipe
+  #           aws_ecs_service           = keep 1 copy
+  # No apply. We do not start a task. We do not open a URL.
+
+  cd ../eks
+  cp terraform.tfvars.example terraform.tfvars
+  terraform init
+  terraform plan
+  # Point at: aws_subnet.public["a"] and ["b"]   (for_each, not count)
+  #           aws_eks_cluster
+  #           aws_eks_node_group
+  # Cluster would bill ≈ 0.10 USD/hour. No apply.
+
+If fargate plan fails (no Default VPC): skip, write it down.
+
+  [ ] I read both plans. I did not apply.
+
+
+==================================================
+STEP 14 — Destroy
+==================================================
+
+  cd ../ec2
+  terraform destroy
+  yes
+
+Console: lec09-app terminated. lec09-vpc gone.
+
+If you did step 12:
+  cd ../bootstrap
+  terraform destroy
+  yes
+
+If prevent_destroy is still on, go back to step 10.
+
+  [ ] ec2 gone
+  [ ] bootstrap gone (if you created it)
+
+
+--------------------------------------------------
+If the clock slipped
+--------------------------------------------------
+
+Keep: steps 1–6 and 14 (files, apply, output/state, destroy).
+Keep if you can: 8 import and 10 prevent_destroy.
+Drop: 12, 13, workspaces.
+Never apply eks/. Never leave prevent_destroy on.
+
+
+--------------------------------------------------
+Do not git add
+--------------------------------------------------
+
+*.tfstate  .terraform/  terraform.tfvars  backend.tf
+The .gitignore in terraform/ already blocks them.

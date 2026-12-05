@@ -66,3 +66,12 @@ CI/CD is **GitHub Actions**, not Jenkins. There is **no Git/GitHub lecture**. Le
 - Lab: reuse or recreate `lec07-eks`; push `notes-api:l8`; `replicas: 2`; ConfigMap title; break ImagePull / CrashLoop / Pending; `rollout undo`. `kubectl` in CloudShell
 - Assignment: `lec-08/assignment.md` — delete the cluster the same day
 - Helm is optional. Lecture 11 project is still one EC2 + GitHub Actions, not EKS
+
+## Lecture 9 — Terraform
+
+[lec-09/README.md](lec-09/README.md)
+
+- Student-readable PowerPoint: picture + theory + example for each Terraform idea, then lab steps 1–14 in the same order
+- Lab: Terraform only (no app). Apply EC2 (local state) → output/state → one Terraform idea at a time → then S3 migrate. Plan Fargate and EKS, do not apply
+- Assignment: `lec-09/assignment.md` — destroy the same day
+- Lecture 11 project is still one EC2 + GitHub Actions, not Fargate, not EKS

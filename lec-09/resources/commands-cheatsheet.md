@@ -1,0 +1,64 @@
+# Lecture 9 cheat sheet
+
+Same order as the lab. Stay in `terraform/ec2` until step 12. No docker run today.
+
+CloudShell: **`sudo su` first**. Work under `/root`, not `/home/cloudshell-user` (that home is ~1 GB and `init` will fill it). Prompt must be `root@`. Do not `exit` until destroy is done.
+
+```bash
+# 2  CloudShell as root + files
+sudo su
+whoami                                          # root
+cd /root
+git clone https://github.com/mayurb99/Devops_Beginners.git
+cd /root/Devops_Beginners/lec-09/codebase/terraform/ec2
+# terraform missing?
+#   curl -sLo /tmp/terraform.zip https://releases.hashicorp.com/terraform/1.9.8/terraform_1.9.8_linux_amd64.zip
+#   unzip -o /tmp/terraform.zip -d /usr/local/bin && chmod +x /usr/local/bin/terraform
+ls
+terraform fmt
+terraform fmt -check
+
+# 3  variables
+cp terraform.tfvars.example terraform.tfvars
+# other ways (not required):  -var 'region=ap-south-1'   TF_VAR_region=ap-south-1
+
+# 4–5  local apply
+terraform init                 # provider + lock file + module
+terraform validate             # my_ip must be /32
+terraform plan -out=tfplan     # look for data, module.network, ["ssh"] ["app"]
+terraform apply tfplan
+
+# 6  output / console / state
+terraform output
+terraform output -raw public_ip
+terraform console              # local.name   var.region   then Ctrl+D
+terraform state list
+terraform state show aws_instance.app
+
+# 7–10  still this stack
+terraform plan                          # after a console tag change
+terraform state rm aws_instance.app     # then import — do not apply the create
+terraform import aws_instance.app i-...
+terraform plan -replace=aws_instance.app   # do not apply
+
+# 11  workspaces — do not apply staging
+terraform workspace new staging
+terraform workspace select default
+terraform workspace delete staging
+
+# 12  remote state
+cd ../bootstrap && terraform apply
+cd ../ec2
+cp backend.tf.example backend.tf
+terraform init -migrate-state
+
+# 13  plan only — no app
+cd ../fargate && terraform plan
+cd ../eks && terraform plan
+
+# 14
+cd ../ec2 && terraform destroy
+cd ../bootstrap && terraform destroy    # if you did 12
+```
+
+Proof today: `terraform output` + console instance **Running**. Not `http://PUBLIC_IP:8080/`.

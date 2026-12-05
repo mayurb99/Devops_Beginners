@@ -102,13 +102,18 @@ Beginner-Friendly Learning Plan
 ## Lecture 9: Terraform
 *Module 3: Kubernetes and Terraform*
 
-- Infrastructure as Code (IaC).
-- Providers, resources, variables, outputs and data sources.
-- State, remote backend on S3 and state locking.
-- Modules and infrastructure drift.
-- Declare VPC, security group and one EC2 instance. No NAT, no RDS, no EKS.
-- terraform init, validate, plan, apply and destroy.
-- Practical: apply the tiny stack, then destroy it before leaving class.
+- Infrastructure as Code (IaC). Console clicks from lectures 4–8 become `.tf` files. **No application deploy today.**
+- Building blocks, each with a picture + example: provider, resource, data source, variable (`validation`, tfvars, `-var`, `TF_VAR_`), locals, output, interpolation, `depends_on`, `default_tags`, version constraints, lock file.
+- Commands: `fmt`, `init`, `validate`, `plan`, `apply`, `destroy`, `output`, `console`, `state list` / `show` / `rm`, `import`, `plan -replace` (old name: taint).
+- Deck first: 1-to-1 beginner — theory, picture, and the line from our files for each idea. Lab uses the same numbers.
+- Module: `module "network" { source = "../modules/network" }`. `for_each` on named SG rules (`ssh`/`app`) and on EKS subnets (`a`/`b`). `count` is the anti-pattern.
+- Lifecycle: `ignore_changes`, `prevent_destroy`, `create_before_destroy` (already on the SG).
+- One architecture, three lanes (codebase for all three): EC2, Fargate (task definition + service), EKS.
+- **Apply first (local state):** VPC+SG+IAM+EC2 via the module. Proof is `terraform output` and console Running. No NAT, no RDS, no `docker run`.
+- **Then on that stack, one step each:** `output`/`console`/`state list`, drift vs `ignore_changes`, `import`, `plan -replace`, `prevent_destroy`, workspaces (no apply).
+- **Then** move state to S3 (`bootstrap/` + `init -migrate-state`). Plan `fargate/` and `eks/` — do not apply.
+- terraform init, validate, plan, apply and destroy. Destroy `ec2/`, then `bootstrap/` if you created it.
+- Lecture 11 project remains one EC2 + GitHub Actions, not Fargate, not EKS.
 
 ## Lecture 10: Continuous Integration with GitHub Actions
 *Module 4: CI/CD and Production Operations*
