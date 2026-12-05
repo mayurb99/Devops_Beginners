@@ -81,6 +81,7 @@ After step 5, where did `terraform.tfstate` live?
 After `ignore_changes = [tags]`, what did `plan` do?
 
 **import:** after `state rm`, was the EC2 still running? What would `apply` have done?  
+After `import`, was the plan `0 to add`? What was the 1 in-place change (`user_data_replace_on_change` / volume tags)?  
 What command attached it again?
 
 **replace:** what did `plan -replace=aws_instance.app` show? Did you apply it?  
