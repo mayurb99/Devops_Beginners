@@ -212,9 +212,9 @@ STEP 3 — One tfvars file  (variables in real life)
   cp terraform.tfvars.example terraform.tfvars
   nano terraform.tfvars
 
-    region   = "ap-south-1"
+    region   = "us-east-1"
     key_name = "lec09-terraform"
-    my_ip    = "YOUR.IP.HERE/32"
+    my_ip    = "103.49.255.193/32"
 
 Save.
 
@@ -222,8 +222,8 @@ How a variable can be set (we use the first one today):
 
   1. terraform.tfvars            — auto-loaded in this folder
   2. terraform.tfvars.example    — template only, Terraform ignores *.example
-  3. -var 'region=ap-south-1'    — one-off on the command line
-  4. TF_VAR_region=ap-south-1    — environment variable
+  3. -var 'region=us-east-1'    — one-off on the command line
+  4. TF_VAR_region=us-east-1    — environment variable
   5. default in variables.tf     — used if you type nothing (instance_type)
 
 We do NOT put the S3 bucket name in tfvars. Backend is a different file (step 12).
@@ -253,8 +253,9 @@ What init did (say it):
 
   terraform validate
   # Success here only means the files parse. validate does not read
+  # terraform.tfvars and this version has no -var-file flag on validate.
 
-If my_ip has no /32 (example: "203.0.113.20"), validate still prints Success.
+If my_ip has no /32 (example: "103.49.255.193"), validate still prints Success.
 That is not a pass. The check runs on plan (plan loads terraform.tfvars):
 
   terraform plan

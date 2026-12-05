@@ -2,7 +2,7 @@
 # type / default / validation / description are all part of the same idea.
 
 variable "region" {
-  description = "Same Region as lectures 4–8. Example: ap-south-1"
+  description = "Same Region as lectures 4–8. Example: us-east-1"
   type        = string
 }
 

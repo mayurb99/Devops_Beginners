@@ -20,7 +20,7 @@ terraform fmt -check
 
 # 3  variables
 cp terraform.tfvars.example terraform.tfvars
-# other ways (not required):  -var 'region=ap-south-1'   TF_VAR_region=ap-south-1
+# other ways (not required):  -var 'region=us-east-1'   TF_VAR_region=us-east-1
 
 # 4–5  local apply
 terraform init                 # provider + lock file + module

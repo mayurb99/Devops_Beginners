@@ -11,7 +11,7 @@ variable "name_prefix" {
 variable "image" {
   description = "ECR URI including tag. Plan does not pull it. Example below is a placeholder."
   type        = string
-  default     = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/notes-api:l9"
+  default     = "123456789012.dkr.ecr.us-east-1.amazonaws.com/notes-api:l9"
 }
 
 variable "app_port" {
