@@ -380,9 +380,29 @@ AWS already has the instance. You will make state forget it, then attach it agai
   terraform plan
   # + aws_instance.app  = would create a SECOND box. Do not apply.
 
-  terraform import aws_instance.app INSTANCE_ID
+  terraform import aws_instance.app i-062cd1900073012f6
   terraform plan
-  # no second instance.
+
+Import worked if you see:
+  Plan: 0 to add, 1 to change, 0 to destroy
+  id still = i-062cd1900073012f6
+
+That is NOT a second box. A second box would be + aws_instance.app with no id.
+The 1 in-place change is leftover after import. Say it out loud:
+
+  + user_data_replace_on_change = false
+      Terraform-only flag. AWS has no such field, so import could not copy it.
+      Apply writes the default into state. The VM is not replaced.
+
+  ~ root_block_device tags  Lecture / Stack -> null
+      default_tags stamped those on the disk. The .tf file does not set
+      volume tags, so plan wants to drop them from the volume.
+
+  Name = lec09-app-changed
+      That is the console drift from step 7. Still one instance.
+
+  terraform apply
+  # yes — in-place only. Still one box.
 
   [ ] import done, still one box
 
@@ -512,10 +532,10 @@ Same three-lane picture. We only READ the plan so you see the files exist.
   cp terraform.tfvars.example terraform.tfvars
   terraform init
   terraform plan
-  # Point at: data.aws_vpc.default (data source)
+  # Point at: data.aws_vpc.class          (looks up lec09-vpc from the EC2 apply)
   #           aws_ecs_cluster
-  #           aws_ecs_task_definition   = the recipe
-  #           aws_ecs_service           = keep 1 copy
+  #           aws_ecs_task_definition     = the recipe
+  #           aws_ecs_service             = keep 1 copy
   # No apply. We do not start a task. We do not open a URL.
 
   cd ../eks
@@ -527,7 +547,8 @@ Same three-lane picture. We only READ the plan so you see the files exist.
   #           aws_eks_node_group
   # Cluster would bill ≈ 0.10 USD/hour. No apply.
 
-If fargate plan fails (no Default VPC): skip, write it down.
+If fargate plan fails (cannot find tag Name = lec09-vpc): the EC2 stack is
+not applied in this Region. Skip, write it down. Do not apply fargate.
 
   [ ] I read both plans. I did not apply.
 

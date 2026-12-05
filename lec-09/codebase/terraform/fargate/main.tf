@@ -4,21 +4,20 @@
 #   F3 service          → aws_ecs_service          (keep 1 copy of that recipe running)
 #   execution role      → can pull ECR and write CloudWatch logs
 #
-# Uses the Default VPC so `terraform plan` works without applying the EC2 folder.
+# Looks up the VPC from terraform/ec2 (tag Name = lec09-vpc).
+# That stack must already be applied. We do not use the Default VPC.
 # Public IP ON — same trick as lecture 6 (no NAT).
 
-data "aws_vpc" "default" {
-  default = true
+data "aws_vpc" "class" {
+  tags = {
+    Name = "${var.name_prefix}-vpc"
+  }
 }
 
-data "aws_subnets" "default" {
+data "aws_subnets" "class" {
   filter {
     name   = "vpc-id"
-    values = [data.aws_vpc.default.id]
-  }
-  filter {
-    name   = "default-for-az"
-    values = ["true"]
+    values = [data.aws_vpc.class.id]
   }
 }
 
@@ -50,7 +49,7 @@ resource "aws_cloudwatch_log_group" "notes" {
 resource "aws_security_group" "fargate" {
   name        = "${var.name_prefix}-fargate-8080"
   description = "Lecture 9 Fargate notes-api - PLAN ONLY in class"
-  vpc_id      = data.aws_vpc.default.id
+  vpc_id      = data.aws_vpc.class.id
 
   ingress {
     from_port   = var.app_port
@@ -113,7 +112,7 @@ resource "aws_ecs_service" "notes" {
   launch_type     = "FARGATE"
 
   network_configuration {
-    subnets          = data.aws_subnets.default.ids
+    subnets          = data.aws_subnets.class.ids
     security_groups  = [aws_security_group.fargate.id]
     assign_public_ip = true
   }
