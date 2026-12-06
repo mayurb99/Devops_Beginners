@@ -19,10 +19,11 @@ This lecture is **Terraform only**. We apply one EC2 stack. We do not `docker ru
 8. `import`  
 9. `plan -replace` (do not apply)  
 10. `prevent_destroy` (destroy must fail, then turn it off)  
-11. Workspaces — look, do not apply  
+11. Workspaces on EC2 — look, do not apply (IAM names collide)  
 12. Move state to S3 (bootstrap + migrate)  
-13. Plan Fargate and EKS — no apply  
-14. Destroy
+13. `terraform/workspaces` — one S3 bucket; apply `default` and `staging`; see `env:/staging/` in the state bucket  
+14. Plan Fargate and EKS — no apply  
+15. Destroy (workspaces both, then ec2, then bootstrap)
 
 Lecture 11 is still one EC2 + GitHub Actions.
 
@@ -38,10 +39,11 @@ lec-09/
 │   ├── notes-api/             not used today
 │   └── terraform/
 │       ├── modules/network/   called by ec2/ — do not apply
-│       ├── ec2/               APPLY (steps 3–11, 14)
-│       ├── bootstrap/         APPLY in step 12 only
-│       ├── fargate/           PLAN in step 13
-│       └── eks/               PLAN in step 13
+│       ├── ec2/               APPLY (steps 3–11, 15)
+│       ├── bootstrap/         APPLY in step 12; destroy last
+│       ├── workspaces/        APPLY in step 13 (one bucket per workspace)
+│       ├── fargate/           PLAN in step 14
+│       └── eks/               PLAN in step 14
 └── resources/
     ├── lecture-9-architecture.png
     ├── commands-cheatsheet.md

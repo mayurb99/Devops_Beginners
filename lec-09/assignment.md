@@ -89,7 +89,7 @@ How is that different from `create_before_destroy` on the SG?
 
 **prevent_destroy:** what happened when it was on? Did you turn it off?
 
-**workspaces:** what did the `staging` plan want to create? Did you apply it?  
+**workspaces (EC2, step 11):** what did the `staging` plan want to create? Did you apply it?  
 Why can two workspaces still collide on the IAM role name `lec09-ec2-ecr`?
 
 ---
@@ -104,7 +104,16 @@ If you skipped this step, write why.
 
 ---
 
-## Step 13 — the other two lanes (plan only)
+## Step 13 — workspaces you can apply (`terraform/workspaces`)
+
+What did `terraform output workspace` print on `default` vs `staging`?  
+Paste both bucket names. Why did they not collide?  
+In the **state** bucket (from bootstrap), what two object keys did you see?  
+(`lec09/workspaces/terraform.tfstate` and `env:/staging/…`)
+
+---
+
+## Step 14 — the other two lanes (plan only)
 
 Task definition in one sentence.  
 EKS subnet addresses: `["a"]` / `["b"]` or `[0]` / `[1]`?  
@@ -116,8 +125,10 @@ Lecture 11: EKS, Fargate, or one EC2?
 
 ## Cleanup (tick)
 
+- [ ] `terraform destroy` in `workspaces/` for **staging** and **default**
 - [ ] `terraform destroy` in `ec2/` finished
 - [ ] `bootstrap/` destroyed (or I skipped step 12)
 - [ ] `prevent_destroy` is off
-- [ ] I did not apply `fargate/`, `eks/`, or the `staging` workspace
+- [ ] I did not apply `fargate/` or `eks/`
+- [ ] I did not apply the `staging` workspace in `ec2/`
 - [ ] I did not `docker run` notes-api (this lecture is Terraform only)

@@ -13,9 +13,10 @@ Clock: 75 minutes. Destroy is part of class.
 
   0–25   deck (one idea = picture + theory + the line from our files)
  25–45   steps 1–5  files tour → tfvars → init/plan/apply  (showcase every building block)
- 45–62   steps 6–11 extra Terraform on THAT stack (one idea at a time)
- 62–70   steps 12–13 remote state, then Fargate/EKS plan
- 70–75   step 14 destroy
+ 45–60   steps 6–11 extra Terraform on THAT stack (one idea at a time)
+ 60–68   steps 12–13 remote state, then workspaces on one S3 bucket
+ 68–72   step 14 Fargate/EKS plan
+ 72–75   step 15 destroy
 
 
 --------------------------------------------------
@@ -24,6 +25,7 @@ Money
 
 One t3.micro + a tiny VPC. Cheap. Destroy it.
 S3 + DynamoDB in step 12: cents. Destroy last.
+Step 13: two empty demo buckets (default + staging). Destroy both.
 Do not apply fargate/ or eks/. EKS ≈ 0.10 USD/hour even with zero Pods.
 
 
@@ -55,15 +57,16 @@ What you will SHOW while we apply (tick as you say it)
   [ ] module "network"                            (step 2, step 4)
   [ ] for_each ["ssh"] ["app"]                    (step 4 plan)
   [ ] default_tags                                (console after apply)
-  [ ] fmt / validate / plan / apply / destroy     (steps 2, 4, 5, 14)
+  [ ] fmt / validate / plan / apply / destroy     (steps 2, 4, 5, 15)
   [ ] state list / show                           (step 6)
   [ ] drift + ignore_changes                      (step 7)
   [ ] import + state rm                           (step 8)
   [ ] plan -replace                               (step 9)
   [ ] prevent_destroy + create_before_destroy     (step 10; SG already has it)
-  [ ] workspaces                                  (step 11, no apply)
+  [ ] workspaces on EC2                           (step 11, no apply — names collide)
   [ ] remote backend + lock                       (step 12)
-  [ ] Fargate recipe / EKS for_each subnets       (step 13, plan only)
+  [ ] workspaces on S3 (apply)                    (step 13 — terraform.workspace in the name)
+  [ ] Fargate recipe / EKS for_each subnets       (step 14, plan only)
 
 
 ==================================================
@@ -444,7 +447,7 @@ STEP 10 — prevent_destroy
   # delete that lifecycle block
   terraform apply
 
-If you leave it on, step 14 cannot finish.
+If you leave it on, step 15 cannot finish.
 
   [ ] destroy failed, then I removed the flag
 
@@ -465,13 +468,15 @@ If you applied staging, plan would try to create a second role with the same IAM
 name and AWS would reject it. That is why workspaces are a weak “dev vs prod”
 tool: they split state, they do not split names in AWS.
 
-Do not apply.
+Do not apply. The apply-safe demo is step 13 (one S3 bucket, name includes
+terraform.workspace).
 
   terraform workspace select default
   terraform workspace delete staging
 
 A workspace is a second state for the same files. Easy to clone a bill.
-Teams here use two S3 keys or two folders (dev vs prod), not workspaces.
+Teams here use two S3 keys or two folders (dev vs prod), not workspaces —
+unless every AWS name includes terraform.workspace, like step 13.
 
   [ ] I looked at staging plan. I did not apply it.
 
@@ -523,7 +528,57 @@ If bootstrap fails (IAM): skip this step. Local state is enough. Write that on t
 
 
 ==================================================
-STEP 13 — Fargate plan, EKS plan  (no apply, no app)
+STEP 13 — Workspaces you CAN apply  (one S3 bucket)
+==================================================
+
+terraform/ec2 cannot apply two workspaces: the IAM name is hardcoded.
+terraform/workspaces puts terraform.workspace IN the bucket name, so
+default and staging are two different buckets. State is already on S3
+(same bootstrap bucket as step 12, different key).
+
+  cd ../workspaces
+  cp terraform.tfvars.example terraform.tfvars
+  cp backend.tf.example backend.tf
+  nano backend.tf
+  # paste the SAME bucket, region, dynamodb_table as ec2/backend.tf
+  # keep key = "lec09/workspaces/terraform.tfstate"
+
+  terraform init
+  terraform apply
+  # yes
+  terraform output
+  # workspace = default
+  # bucket    = lec09-ws-default-ACCOUNT-us-east-1
+
+Console → S3 → the STATE bucket (lec09-tfstate-…, not the demo bucket):
+  lec09/workspaces/terraform.tfstate
+That is the default workspace.
+
+  terraform workspace new staging
+  terraform apply
+  # yes — a SECOND bucket, name contains "staging"
+  terraform output
+  # workspace = staging
+
+Console → same STATE bucket, now also:
+  env:/staging/lec09/workspaces/terraform.tfstate
+
+That prefix  env:/WORKSPACE/  is how the S3 backend stores a non-default
+workspace. Two state files. Same .tf files. Two AWS buckets.
+
+  terraform workspace select default
+  terraform workspace list
+  # * default
+  #   staging
+
+Destroy both before you leave (step 15). If you skipped bootstrap, this
+folder still applies with local state — you just will not see env:/ in S3.
+
+  [ ] default bucket + staging bucket. I saw env:/staging/ in the state bucket.
+
+
+==================================================
+STEP 14 — Fargate plan, EKS plan  (no apply, no app)
 ==================================================
 
 Same three-lane picture. We only READ the plan so you see the files exist.
@@ -554,22 +609,36 @@ not applied in this Region. Skip, write it down. Do not apply fargate.
 
 
 ==================================================
-STEP 14 — Destroy
+STEP 15 — Destroy
 ==================================================
+
+If you did step 13, destroy BOTH workspaces first (each has its own state):
+
+  cd ../workspaces
+  terraform workspace select staging
+  terraform destroy
+  yes
+  terraform workspace select default
+  terraform destroy
+  yes
+  terraform workspace delete staging
 
   cd ../ec2
   terraform destroy
   yes
 
-Console: lec09-app terminated. lec09-vpc gone.
+Console: lec09-app terminated. lec09-vpc gone. lec09-ws-default-* and
+lec09-ws-staging-* gone.
 
 If you did step 12:
   cd ../bootstrap
   terraform destroy
   yes
+  # last — this bucket still holds state until the others are gone
 
 If prevent_destroy is still on, go back to step 10.
 
+  [ ] workspaces demo gone (both)
   [ ] ec2 gone
   [ ] bootstrap gone (if you created it)
 
@@ -578,9 +647,9 @@ If prevent_destroy is still on, go back to step 10.
 If the clock slipped
 --------------------------------------------------
 
-Keep: steps 1–6 and 14 (files, apply, output/state, destroy).
-Keep if you can: 8 import and 10 prevent_destroy.
-Drop: 12, 13, workspaces.
+Keep: steps 1–6 and 15 (files, apply, output/state, destroy).
+Keep if you can: 8 import, 10 prevent_destroy, 13 (tiny S3 workspaces).
+Drop: 12, 14, EC2 workspaces (step 11).
 Never apply eks/. Never leave prevent_destroy on.
 
 

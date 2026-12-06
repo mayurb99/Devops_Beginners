@@ -37,7 +37,7 @@ AWS already has the object; state does not. `terraform import aws_instance.app i
 Old command `terraform taint` marked an object for recreate. Today: `terraform plan -replace=aws_instance.app`. Same idea. We did not apply it.
 
 **Workspaces?**  
-A second state for the same files (`default` vs `staging`). Apply on staging would create a second VPC. IAM names in the file do not change, so they can collide. Teams here use two S3 keys or two folders instead.
+A second state for the same files (`default` vs `staging`). On `terraform/ec2` we did not apply staging: the IAM name `lec09-ec2-ecr` does not change. On `terraform/workspaces` the bucket name includes `terraform.workspace`, so apply is safe. With an S3 backend, default state is at the `key`; staging is at `env:/staging/<key>`. Teams here still often use two S3 keys or two folders.
 
 **Lock file?**  
 `.terraform.lock.hcl` is the exact provider version + checksum after `init`. Different from state. Different from `backend.tf`.

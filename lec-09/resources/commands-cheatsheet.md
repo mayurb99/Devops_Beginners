@@ -1,6 +1,6 @@
 # Lecture 9 cheat sheet
 
-Same order as the lab. Stay in `terraform/ec2` until step 12. No docker run today.
+Same order as the lab. Stay in `terraform/ec2` until step 12. Step 13 is `terraform/workspaces`. No docker run today.
 
 CloudShell: **`sudo su` first**. Work under `/root`, not `/home/cloudshell-user` (that home is ~1 GB and `init` will fill it). Prompt must be `root@`. Do not `exit` until destroy is done.
 
@@ -42,7 +42,7 @@ terraform state rm aws_instance.app     # then import — do not apply the creat
 terraform import aws_instance.app i-...
 terraform plan -replace=aws_instance.app   # do not apply
 
-# 11  workspaces — do not apply staging
+# 11  workspaces on EC2 — do not apply staging
 terraform workspace new staging
 terraform workspace select default
 terraform workspace delete staging
@@ -53,13 +53,27 @@ cd ../ec2
 cp backend.tf.example backend.tf
 terraform init -migrate-state
 
-# 13  plan only — no app
+# 13  workspaces you CAN apply (one S3 bucket)
+cd ../workspaces
+cp backend.tf.example backend.tf   # same bucket/table as ec2, different key
+terraform init
+terraform apply                    # default → lec09-ws-default-…
+terraform workspace new staging
+terraform apply                    # staging → lec09-ws-staging-…
+# Console, STATE bucket:  lec09/workspaces/terraform.tfstate
+#                         env:/staging/lec09/workspaces/terraform.tfstate
+
+# 14  plan only — no app
 cd ../fargate && terraform plan
 cd ../eks && terraform plan
 
-# 14
+# 15
+cd ../workspaces
+terraform workspace select staging && terraform destroy
+terraform workspace select default && terraform destroy
+terraform workspace delete staging
 cd ../ec2 && terraform destroy
-cd ../bootstrap && terraform destroy    # if you did 12
+cd ../bootstrap && terraform destroy    # last, if you did 12
 ```
 
 Proof today: `terraform output` + console instance **Running**. Not `http://PUBLIC_IP:8080/`.

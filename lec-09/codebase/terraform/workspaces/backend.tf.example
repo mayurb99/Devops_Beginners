@@ -1,0 +1,13 @@
+# Lab step 13: cp backend.tf.example backend.tf
+# Paste bucket, region, dynamodb_table from bootstrap (same as ec2/).
+# Keep this key — it is how you see two objects in S3 after a second workspace.
+
+terraform {
+  backend "s3" {
+    bucket         = "lec09-tfstate-ACCOUNT-REGION"
+    key            = "lec09/workspaces/terraform.tfstate"
+    region         = "us-east-1"
+    dynamodb_table = "lec09-tflock"
+    encrypt        = true
+  }
+}

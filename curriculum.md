@@ -110,8 +110,9 @@ Beginner-Friendly Learning Plan
 - Lifecycle: `ignore_changes`, `prevent_destroy`, `create_before_destroy` (already on the SG).
 - One architecture, three lanes (codebase for all three): EC2, Fargate (task definition + service), EKS.
 - **Apply first (local state):** VPC+SG+IAM+EC2 via the module. Proof is `terraform output` and console Running. No NAT, no RDS, no `docker run`.
-- **Then on that stack, one step each:** `output`/`console`/`state list`, drift vs `ignore_changes`, `import`, `plan -replace`, `prevent_destroy`, workspaces (no apply).
-- **Then** move state to S3 (`bootstrap/` + `init -migrate-state`). Plan `fargate/` and `eks/` — do not apply.
+- **Then on that stack, one step each:** `output`/`console`/`state list`, drift vs `ignore_changes`, `import`, `plan -replace`, `prevent_destroy`, workspaces on EC2 (no apply — names collide).
+- **Then** move state to S3 (`bootstrap/` + `init -migrate-state`). Apply `terraform/workspaces`: one S3 bucket named with `terraform.workspace`; default vs staging shows `env:/staging/` in the state bucket.
+- Plan `fargate/` and `eks/` — do not apply.
 - terraform init, validate, plan, apply and destroy. Destroy `ec2/`, then `bootstrap/` if you created it.
 - Lecture 11 project remains one EC2 + GitHub Actions, not Fargate, not EKS.
 
