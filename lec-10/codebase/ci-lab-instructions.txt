@@ -1,18 +1,19 @@
 Lecture 10 — GitHub Actions CI
-Same notes-api you ran in lectures 5–6. Today GitHub builds it and pushes it to ECR.
+Same HTML notes-api as lectures 7–8. Today GitHub builds it and pushes it to ECR.
 We do NOT docker run. We do NOT open a browser URL. That is lecture 11.
 
 Read the deck first. Each idea has a picture. Then this file, top to bottom.
 
 Windows: no Docker Desktop. GitHub’s runner is Linux and already has Docker.
-CloudShell = AWS (ECR + IAM). Laptop git = commit / push. Browser = Actions + Secrets.
+Every command you type today is CloudShell — including git clone — as root (sudo su), work in /root.
+Browser = Actions tab, Secrets, IAM clicks, ECR images. You do not use the laptop for git.
 
 Picture: lec-10/resources/lecture-10-architecture.png
 
 Clock: 75 minutes. Delete the access key before you leave.
 
   0–20   deck
- 20–35   steps 1–3  ECR, IAM user, GitHub Secrets
+ 20–35   steps 1–3  CloudShell clone, ECR, IAM user, GitHub Secrets
  35–55   steps 4–5  copy workflow, push, green job
  55–65   step 6     break a test, read the red log, fix
  65–70   step 7     ECR tags l10 + sha
@@ -32,22 +33,53 @@ The real cost of a mistake is a leaked IAM key. Step 8 is part of the lab.
 Where commands run
 --------------------------------------------------
 
-  Browser     GitHub Actions, Secrets, ECR images
-  CloudShell  aws ecr, IAM user, access key  (sudo su if you need space)
-  Laptop git  commit and push
+  CloudShell      every command — sudo su, /root
+                  git clone, aws ecr, copy ci.yml, git add / commit / push
+  Browser         Actions tab, Secrets, IAM form, ECR image list
   GitHub runner   every docker command — you do not type docker today
 
 
 ==================================================
-STEP 1 — Region and ECR repository
+STEP 1 — CloudShell as root, clone, Region, ECR
 ==================================================
 
-Same Region as lectures 4–9.
+Same CloudShell habit as lecture 9. Same Region as lectures 4–9.
+
+  1. Console → CloudShell icon (us-east-1).
+
+  2. Become root. Prompt must change from cloudshell-user@ to root@:
+
+       sudo su
+       whoami
+       # must print:  root
+       pwd
+       # must print:  /root
+
+     If you ever see cloudshell-user@ again, you typed `exit`. Run sudo su
+     and come back to /root/Devops_Beginners.
+
+  3. Clone into /root (more space). Clone YOUR GitHub copy — the repo
+     where you will put Secrets in step 3. Not the laptop.
+
+       cd /root
+       git clone https://github.com/YOUR_GITHUB_USER/Devops_Beginners.git
+       cd /root/Devops_Beginners
+       pwd
+       # must end with:  /root/Devops_Beginners
+       ls lec-10/codebase
+       # ci.yml lives under .github/workflows/  plus  iam-ecr-push.json
+
+     Folder already there from lecture 9?
+
+       cd /root/Devops_Beginners
+       git remote -v
+       # origin must be YOUR GitHub repo. If it still says mayurb99, you
+       # cannot git push. Fix:
+       #   git remote set-url origin https://github.com/YOUR_GITHUB_USER/Devops_Beginners.git
+       git pull
 
   REGION  = us-east-1
   ACCOUNT = _______________________________
-
-Console or CloudShell (sudo su, work in /root if home is full):
 
   aws ecr describe-repositories --repository-names notes-api --region us-east-1
 
@@ -59,6 +91,7 @@ If it does not exist:
 
   aws ecr create-repository --repository-name notes-api --region us-east-1
 
+  [ ] I cloned into /root/Devops_Beginners (sudo su, whoami is root)
   [ ] notes-api repository exists in us-east-1
 
 
@@ -75,7 +108,11 @@ Console → IAM → Users → Create user
   Do not tick console password.
 
 Permissions → Attach policies directly → Create policy → JSON.
-Paste lec-10/codebase/iam-ecr-push.json
+From CloudShell (so you do not retype it):
+
+  cat /root/Devops_Beginners/lec-10/codebase/iam-ecr-push.json
+
+Paste that into the IAM JSON box.
   Name: lec10-ecr-push
 Attach it to lec10-gha.
 
@@ -113,12 +150,14 @@ STEP 4 — Files tour, copy the workflow to the repo root
 ==================================================
 
 GitHub only reads  .github/workflows/*.yml  at the ROOT of the repository.
-The copy under lec-10/codebase/ is the example. You copy it up.
+The copy under lec-10/codebase/ is the example. You copy it up. Still CloudShell.
 
-From the repo root (laptop git, or CloudShell if that is where you cloned):
-
+  whoami
+  # root
+  cd /root/Devops_Beginners
   mkdir -p .github/workflows
   cp lec-10/codebase/.github/workflows/ci.yml .github/workflows/ci.yml
+  cat .github/workflows/ci.yml
 
 Open .github/workflows/ci.yml with me. Say the words:
 
@@ -138,12 +177,22 @@ Open .github/workflows/ci.yml with me. Say the words:
 
 
 ==================================================
-STEP 5 — Push and watch a green run
+STEP 5 — Push from CloudShell and watch a green run
 ==================================================
+
+Still CloudShell, still /root/Devops_Beginners. First commit on this box
+may ask who you are:
+
+  git config --global user.email "you@example.com"
+  git config --global user.name "YOUR_GITHUB_USER"
 
   git add .github/workflows/ci.yml
   git commit -m "Add lecture 10 CI workflow"
   git push
+
+git push asks for a GitHub username and a password. The password is a
+Personal Access Token (GitHub → Settings → Developer settings → Tokens),
+not your GitHub login password. Paste the token. It will not echo.
 
 Browser → Actions → the new run.
 
@@ -165,6 +214,8 @@ If push is red: repository notes-api missing, or the policy Resource ARN is a di
 ==================================================
 STEP 6 — Break a test, read the red job, fix it
 ==================================================
+
+CloudShell, still /root/Devops_Beginners:
 
   nano lec-10/codebase/notes-api/tests/test_notes.py
   # in test_id_from_path change  1  to  99

@@ -1,6 +1,12 @@
 # Lecture 10 cheat sheet
 
 ```bash
+# CloudShell — sudo su, work in /root (same as lecture 9)
+sudo su
+cd /root
+git clone https://github.com/YOUR_GITHUB_USER/Devops_Beginners.git
+cd /root/Devops_Beginners
+
 # 1  ECR
 aws ecr describe-repositories --repository-names notes-api --region us-east-1
 aws ecr create-repository --repository-name notes-api --region us-east-1

@@ -20,6 +20,8 @@ This lecture is **CI only**. GitHub tests, builds, and pushes `notes-api` to ECR
 
 Windows has no Docker Desktop. The GitHub runner is Linux and already has Docker.
 
+All commands (including `git clone`) are CloudShell: `sudo su`, work under `/root`, same as lecture 9.
+
 Lecture 11 pulls `:l10` onto one EC2.
 
 ## Folder
