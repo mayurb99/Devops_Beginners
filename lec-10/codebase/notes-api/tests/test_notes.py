@@ -8,7 +8,7 @@ import unittest
 class TestNotes(unittest.TestCase):
     def test_id_from_path(self):
         parts = "/notes/1".split("/")
-        self.assertEqual(int(parts[2]), 1)
+        self.assertEqual(int(parts[2]), 99)
 
     def test_health_payload(self):
         body = {"status": "ok"}
