@@ -75,3 +75,12 @@ CI/CD is **GitHub Actions**, not Jenkins. There is **no Git/GitHub lecture**. Le
 - Lab: Terraform only (no app). Apply EC2 (local state) → output/state → one Terraform idea at a time → then S3 migrate. Plan Fargate and EKS, do not apply
 - Assignment: `lec-09/assignment.md` — destroy the same day
 - Lecture 11 project is still one EC2 + GitHub Actions, not Fargate, not EKS
+
+## Lecture 10 — GitHub Actions CI
+
+[lec-10/README.md](lec-10/README.md)
+
+- Student-readable PowerPoint: picture + theory + the line from `ci.yml`, tied to lectures 2, 5, 6, 9
+- Lab: ECR repo, IAM user, GitHub Secrets, copy workflow to repo root, green run, break a test, tags in ECR, delete the key
+- Assignment: `lec-10/assignment.md` — no `docker run`; delete the access key the same day
+- Lecture 11 pulls `notes-api:l10` onto one EC2

@@ -561,10 +561,11 @@ That is the default workspace.
   # workspace = staging
 
 Console → same STATE bucket, now also:
-  env:/staging/lec09/workspaces/terraform.tfstate
+  ws/staging/lec09/workspaces/terraform.tfstate
 
-That prefix  env:/WORKSPACE/  is how the S3 backend stores a non-default
-workspace. Two state files. Same .tf files. Two AWS buckets.
+The default prefix is env: (a folder named "env:" in S3). We set
+workspace_key_prefix = "ws" in backend.tf so it is a normal folder.
+Two state files. Same .tf files. Two AWS buckets.
 
   terraform workspace select default
   terraform workspace list
@@ -572,9 +573,9 @@ workspace. Two state files. Same .tf files. Two AWS buckets.
   #   staging
 
 Destroy both before you leave (step 15). If you skipped bootstrap, this
-folder still applies with local state — you just will not see env:/ in S3.
+folder still applies with local state — you just will not see ws/staging/ in S3.
 
-  [ ] default bucket + staging bucket. I saw env:/staging/ in the state bucket.
+  [ ] default bucket + staging bucket. I saw ws/staging/ in the state bucket.
 
 
 ==================================================

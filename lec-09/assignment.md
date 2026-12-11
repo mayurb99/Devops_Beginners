@@ -109,7 +109,7 @@ If you skipped this step, write why.
 What did `terraform output workspace` print on `default` vs `staging`?  
 Paste both bucket names. Why did they not collide?  
 In the **state** bucket (from bootstrap), what two object keys did you see?  
-(`lec09/workspaces/terraform.tfstate` and `env:/staging/…`)
+(`lec09/workspaces/terraform.tfstate` and `ws/staging/…`)
 
 ---
 

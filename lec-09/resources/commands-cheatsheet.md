@@ -61,7 +61,7 @@ terraform apply                    # default → lec09-ws-default-…
 terraform workspace new staging
 terraform apply                    # staging → lec09-ws-staging-…
 # Console, STATE bucket:  lec09/workspaces/terraform.tfstate
-#                         env:/staging/lec09/workspaces/terraform.tfstate
+#                         ws/staging/lec09/workspaces/terraform.tfstate
 
 # 14  plan only — no app
 cd ../fargate && terraform plan

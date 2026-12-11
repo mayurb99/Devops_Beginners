@@ -10,5 +10,5 @@ output "bucket" {
 
 output "where_state_lives" {
   description = "After backend.tf is in place, look in the STATE bucket (from bootstrap), not this demo bucket."
-  value       = terraform.workspace == "default" ? "s3://…/lec09/workspaces/terraform.tfstate" : "s3://…/env:/${terraform.workspace}/lec09/workspaces/terraform.tfstate"
+  value       = terraform.workspace == "default" ? "s3://…/lec09/workspaces/terraform.tfstate" : "s3://…/ws/${terraform.workspace}/lec09/workspaces/terraform.tfstate"
 }

@@ -1,13 +1,18 @@
 # Lab step 13: cp backend.tf.example backend.tf
 # Paste bucket, region, dynamodb_table from bootstrap (same as ec2/).
 # Keep this key — it is how you see two objects in S3 after a second workspace.
+#
+# workspace_key_prefix replaces the default "env:" folder (the colon looks ugly
+# in the S3 console). Default workspace still uses `key` only. Staging becomes:
+#   ws/staging/lec09/workspaces/terraform.tfstate
 
 terraform {
   backend "s3" {
-    bucket         = "lec09-tfstate-ACCOUNT-REGION"
-    key            = "lec09/workspaces/terraform.tfstate"
-    region         = "us-east-1"
-    dynamodb_table = "lec09-tflock"
-    encrypt        = true
+    bucket               = "lec09-tfstate-ACCOUNT-REGION"
+    key                  = "lec09/workspaces/terraform.tfstate"
+    region               = "us-east-1"
+    dynamodb_table       = "lec09-tflock"
+    encrypt              = true
+    workspace_key_prefix = "ws"
   }
 }

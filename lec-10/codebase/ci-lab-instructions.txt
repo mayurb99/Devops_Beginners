@@ -1,0 +1,230 @@
+Lecture 10 — GitHub Actions CI
+Same notes-api you ran in lectures 5–6. Today GitHub builds it and pushes it to ECR.
+We do NOT docker run. We do NOT open a browser URL. That is lecture 11.
+
+Read the deck first. Each idea has a picture. Then this file, top to bottom.
+
+Windows: no Docker Desktop. GitHub’s runner is Linux and already has Docker.
+CloudShell = AWS (ECR + IAM). Laptop git = commit / push. Browser = Actions + Secrets.
+
+Picture: lec-10/resources/lecture-10-architecture.png
+
+Clock: 75 minutes. Delete the access key before you leave.
+
+  0–20   deck
+ 20–35   steps 1–3  ECR, IAM user, GitHub Secrets
+ 35–55   steps 4–5  copy workflow, push, green job
+ 55–65   step 6     break a test, read the red log, fix
+ 65–70   step 7     ECR tags l10 + sha
+ 70–75   step 8     delete the access key
+
+
+--------------------------------------------------
+Money
+--------------------------------------------------
+
+GitHub Actions minutes: free enough for this lab.
+ECR storage: cents. No Fargate. No EKS. No extra EC2 today.
+The real cost of a mistake is a leaked IAM key. Step 8 is part of the lab.
+
+
+--------------------------------------------------
+Where commands run
+--------------------------------------------------
+
+  Browser     GitHub Actions, Secrets, ECR images
+  CloudShell  aws ecr, IAM user, access key  (sudo su if you need space)
+  Laptop git  commit and push
+  GitHub runner   every docker command — you do not type docker today
+
+
+==================================================
+STEP 1 — Region and ECR repository
+==================================================
+
+Same Region as lectures 4–9.
+
+  REGION  = us-east-1
+  ACCOUNT = _______________________________
+
+Console or CloudShell (sudo su, work in /root if home is full):
+
+  aws ecr describe-repositories --repository-names notes-api --region us-east-1
+
+If it already exists (lecture 6): reuse it. Write the URI:
+
+  ECR URI = _______________________________.dkr.ecr.us-east-1.amazonaws.com/notes-api
+
+If it does not exist:
+
+  aws ecr create-repository --repository-name notes-api --region us-east-1
+
+  [ ] notes-api repository exists in us-east-1
+
+
+==================================================
+STEP 2 — IAM user that can only push to that repo
+==================================================
+
+We do not give the pipeline AdministratorAccess.
+OIDC (a role GitHub can assume, no long-lived key) is how teams do this.
+Today we use a short-lived access key and we delete it in step 8.
+
+Console → IAM → Users → Create user
+  Name: lec10-gha
+  Do not tick console password.
+
+Permissions → Attach policies directly → Create policy → JSON.
+Paste lec-10/codebase/iam-ecr-push.json
+  Name: lec10-ecr-push
+Attach it to lec10-gha.
+
+Security credentials → Access keys → Create
+  Use case: Command Line Interface
+  Copy Access key ID and Secret access key NOW. The secret is shown once.
+
+  ACCESS_KEY_ID = _______________________________
+  SECRET        = _______________________________   (do not git add this)
+
+  [ ] user lec10-gha has only the ECR push policy
+  [ ] I copied the key. I will delete it in step 8.
+
+
+==================================================
+STEP 3 — GitHub Secrets
+==================================================
+
+Open YOUR fork (or this repo if Actions is on).
+Settings → Secrets and variables → Actions → New repository secret.
+Three secrets:
+
+  AWS_ACCESS_KEY_ID      = the key from step 2
+  AWS_SECRET_ACCESS_KEY  = the secret from step 2
+  AWS_REGION             = us-east-1
+
+These are not in the YAML. Terraform in lecture 9 put values in tfvars.
+This is the same idea: blanks filled outside the file.
+
+  [ ] three secrets saved
+
+
+==================================================
+STEP 4 — Files tour, copy the workflow to the repo root
+==================================================
+
+GitHub only reads  .github/workflows/*.yml  at the ROOT of the repository.
+The copy under lec-10/codebase/ is the example. You copy it up.
+
+From the repo root (laptop git, or CloudShell if that is where you cloned):
+
+  mkdir -p .github/workflows
+  cp lec-10/codebase/.github/workflows/ci.yml .github/workflows/ci.yml
+
+Open .github/workflows/ci.yml with me. Say the words:
+
+  on: push / pull_request     trigger
+  jobs: test                  first job
+  jobs: build-and-push        second job
+  needs: test                 build waits for tests
+  runs-on: ubuntu-latest      GitHub’s Linux VM (has Docker)
+  uses: actions/checkout@v4   put our files on that VM
+  run: python -m unittest …   the two tests
+  if: github.event_name == 'push'
+      pull_request runs tests only. Push also builds and pushes.
+  secrets.AWS_…               from step 3, not from the file
+
+  [ ] ci.yml is at .github/workflows/ci.yml
+  [ ] I can point at on, jobs, needs, runs-on, uses, run
+
+
+==================================================
+STEP 5 — Push and watch a green run
+==================================================
+
+  git add .github/workflows/ci.yml
+  git commit -m "Add lecture 10 CI workflow"
+  git push
+
+Browser → Actions → the new run.
+
+You should see two jobs:
+  test              (python unittest)
+  build-and-push    (starts after test is green)
+
+First run can take 3–6 minutes (pulls python:3.12-slim). Stay on the page.
+
+If test is red: open the step log. The error is at the bottom.
+If configure-aws-credentials is red: a secret name is wrong, or the key is extra-spaced.
+If ecr login is red: Region, or the user cannot ecr:GetAuthorizationToken.
+If push is red: repository notes-api missing, or the policy Resource ARN is a different Region.
+
+  [ ] test green
+  [ ] build-and-push green
+
+
+==================================================
+STEP 6 — Break a test, read the red job, fix it
+==================================================
+
+  nano lec-10/codebase/notes-api/tests/test_notes.py
+  # in test_id_from_path change  1  to  99
+  git add lec-10/codebase/notes-api/tests/test_notes.py
+  git commit -m "Break the lecture 10 test on purpose"
+  git push
+
+Actions: test is red. build-and-push is skipped (needs: test).
+Open the failed step. You should see AssertionError.
+
+Put 1 back. Commit. Push. Green again.
+
+That is CI: a bad test never publishes an image.
+
+  [ ] I saw a red test and a skipped build
+  [ ] I put 1 back and it went green
+
+
+==================================================
+STEP 7 — Proof in ECR (no docker run)
+==================================================
+
+Console → ECR → notes-api → Images.
+
+You should see at least:
+  l10                 class tag (moves every green push)
+  <long sha>          that exact git commit
+
+URI = ACCOUNT.dkr.ecr.us-east-1.amazonaws.com/notes-api:l10
+
+We stop here. No docker pull. No EC2. No :8080.
+
+  [ ] I see l10 and a sha in ECR
+
+
+==================================================
+STEP 8 — Delete the access key
+==================================================
+
+IAM → Users → lec10-gha → Security credentials → Access keys → Delete.
+GitHub → Settings → Secrets → delete the three secrets if this is a shared account.
+
+Leave the ECR repo. Lecture 11 will pull :l10.
+
+  [ ] access key deleted
+  [ ] I did not leave AdministratorAccess on a GitHub secret
+
+
+--------------------------------------------------
+If the clock slipped
+--------------------------------------------------
+
+Keep: steps 1–5 and 8 (ECR, secrets, one green push, delete the key).
+Drop: step 6.
+Never docker run.
+
+
+--------------------------------------------------
+Do not git add
+--------------------------------------------------
+
+Access keys. .env. Any file that has AWS_SECRET in it.
+The workflow file is fine — it only *names* the secrets.

@@ -1,0 +1,54 @@
+# Copy this file to the ROOT of the GitHub repo:
+#   .github/workflows/ci.yml
+# GitHub does not read workflows that live only under lec-10/.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+  ECR_REPO: notes-api
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run unit tests
+        working-directory: lec-10/codebase/notes-api
+        run: python -m unittest tests/test_notes.py -v
+
+  build-and-push:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        working-directory: lec-10/codebase/notes-api
+        run: docker build -t notes-api:${{ github.sha }} .
+
+      - name: Configure AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Login to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Tag and push
+        run: |
+          URI="${{ steps.ecr.outputs.registry }}/${ECR_REPO}"
+          docker tag notes-api:${{ github.sha }} "$URI:l10"
+          docker tag notes-api:${{ github.sha }} "$URI:${{ github.sha }}"
+          docker push "$URI:l10"
+          docker push "$URI:${{ github.sha }}"
+          echo "Pushed $URI:l10 and $URI:${{ github.sha }}"

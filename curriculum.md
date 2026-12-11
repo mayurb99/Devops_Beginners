@@ -111,7 +111,7 @@ Beginner-Friendly Learning Plan
 - One architecture, three lanes (codebase for all three): EC2, Fargate (task definition + service), EKS.
 - **Apply first (local state):** VPC+SG+IAM+EC2 via the module. Proof is `terraform output` and console Running. No NAT, no RDS, no `docker run`.
 - **Then on that stack, one step each:** `output`/`console`/`state list`, drift vs `ignore_changes`, `import`, `plan -replace`, `prevent_destroy`, workspaces on EC2 (no apply — names collide).
-- **Then** move state to S3 (`bootstrap/` + `init -migrate-state`). Apply `terraform/workspaces`: one S3 bucket named with `terraform.workspace`; default vs staging shows `env:/staging/` in the state bucket.
+- **Then** move state to S3 (`bootstrap/` + `init -migrate-state`). Apply `terraform/workspaces`: one S3 bucket named with `terraform.workspace`; default vs staging shows `ws/staging/` in the state bucket (`workspace_key_prefix`, not the default `env:`).
 - Plan `fargate/` and `eks/` — do not apply.
 - terraform init, validate, plan, apply and destroy. Destroy `ec2/`, then `bootstrap/` if you created it.
 - Lecture 11 project remains one EC2 + GitHub Actions, not Fargate, not EKS.
@@ -119,13 +119,13 @@ Beginner-Friendly Learning Plan
 ## Lecture 10: Continuous Integration with GitHub Actions
 *Module 4: CI/CD and Production Operations*
 
-- What a CI/CD pipeline is.
-- Workflows, jobs, steps, runners and triggers.
-- Introduction to YAML.
-- Running tests on push and pull request.
-- Build a Docker image, scan it and push it to Amazon ECR.
-- Pipeline secrets. OIDC is how teams avoid long-lived keys; class may use a short-lived key.
-- Practical: automate testing and image building. Read a failed job.
+- CI vs CD. Workflow, job, step, runner, `on:` / `needs:` / `uses:` / `run:`.
+- YAML at the **repo root** `.github/workflows/ci.yml` (nested copy under `lec-10/` is the example).
+- `runs-on: ubuntu-latest` — GitHub’s Linux VM has Docker (student Windows does not).
+- Unit tests on push and pull_request. `build-and-push` needs tests; PRs test only.
+- Same `notes-api` Dockerfile as lectures 5–6. Push `:l10` and `:<sha>` to ECR.
+- OIDC is how teams avoid long-lived keys. Lab: IAM user `lec10-gha` + GitHub Secrets, then **delete the access key**.
+- Practical: one green run, one red test (build skipped), images in ECR. No `docker run`. Lecture 11 pulls `:l10` onto one EC2.
 
 ## Lecture 11: Continuous Deployment with GitHub Actions
 *Module 4: CI/CD and Production Operations*

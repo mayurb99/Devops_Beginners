@@ -21,7 +21,7 @@ This lecture is **Terraform only**. We apply one EC2 stack. We do not `docker ru
 10. `prevent_destroy` (destroy must fail, then turn it off)  
 11. Workspaces on EC2 — look, do not apply (IAM names collide)  
 12. Move state to S3 (bootstrap + migrate)  
-13. `terraform/workspaces` — one S3 bucket; apply `default` and `staging`; see `env:/staging/` in the state bucket  
+13. `terraform/workspaces` — one S3 bucket; apply `default` and `staging`; see `ws/staging/` in the state bucket  
 14. Plan Fargate and EKS — no apply  
 15. Destroy (workspaces both, then ec2, then bootstrap)
 

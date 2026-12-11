@@ -6,7 +6,7 @@ Apply this **after** `bootstrap/` (step 12) so state lives in S3. Then you can s
 
 ```text
 s3://lec09-tfstate-…/lec09/workspaces/terraform.tfstate
-s3://lec09-tfstate-…/env:/staging/lec09/workspaces/terraform.tfstate
+s3://lec09-tfstate-…/ws/staging/lec09/workspaces/terraform.tfstate
 ```
 
-That is what a workspace looks like with a remote backend. Destroy **both** workspaces before `bootstrap/`.
+`workspace_key_prefix = "ws"` in `backend.tf` (the default is `env:`, which looks ugly in the console). Destroy **both** workspaces before `bootstrap/`.
